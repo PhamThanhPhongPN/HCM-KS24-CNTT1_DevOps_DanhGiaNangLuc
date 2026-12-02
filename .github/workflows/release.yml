@@ -10,8 +10,11 @@ permissions:
   packages: write
 
 jobs:
-  image:
+  test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
 
@@ -20,9 +23,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Test
-        working-directory: app
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run tests
         run: ./gradlew test
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Lowercase repository owner
         id: vars
@@ -41,4 +51,8 @@ jobs:
           context: ./app
           file: ./app/Dockerfile
           push: true
-          tags: ghcr.io/${{ steps.vars.outputs.owner }}/shoplite-api:${{ github.ref_name }}
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.owner }}/shoplite-api:${{ github.ref_name }}
+            ghcr.io/${{ steps.vars.outputs.owner }}/shoplite-api:latest
